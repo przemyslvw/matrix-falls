@@ -43,7 +43,6 @@ const POUR = { wait: 450, spread: 1300, row: [100, 160] }; // first and latest s
 const SINK = { drops: 8, spread: 800, row: [75, 115], tail: 9, time: 3000 };
 const COMING = POUR.wait + POUR.spread + 14 * POUR.row[1] + 100; // every column is dry and its drop gone
 const BETWEEN = 450; // between two newcomers
-const FADE = { duration: 1100, delay: 1200, easing: "ease-in-out" };
 const FADE_LABEL = { duration: 900, delay: 2500, easing: "ease-out" };
 
 const NIGHT = "#030a06";
@@ -275,9 +274,6 @@ export default class MatrixFalls extends View {
     const colors = STREAM[this.mono ? "mono" : blocked ? "blocked" : done ? "done" : tint];
     const pace = this.calm || blocked ? 0 : done ? PACE_DONE : PACE[act?.act] ?? PACE_ANY;
 
-    // The falls behind go dim around the figure, with no edge to see.
-    const halo = shadow(w / 2, H / 2 - 12, 74, 62, "24");
-
     const fx = Math.round((w - fig.w) / 2), fy = H - 2 * LINE - 3 - fig.h;
     const phase = ghost?.phase ?? this.phase.get(a.address);
     const here = phase === "here", sinking = phase === "sinking", shown = phase === "above" || sinking ? 0 : 1;
@@ -311,10 +307,10 @@ export default class MatrixFalls extends View {
     const doing = ACT_LABEL[this.lang][act?.act] ?? STATUS_LABEL[this.lang][a.status];
     const line = (text, color) => div().w(w).h(LINE).flex().justify_center().line_height(`${LINE}px`)
       .child(div().max_w(room).truncate().text_color(color).child(text));
-    // and once more behind the text, so the water doesn't cross it
+    // the water goes a little dim behind the text, just enough to read it
     const nearest = Math.min(1, ...[...this.places].filter(([k]) => k !== a.address).map(([, g]) => Math.abs(g - f)));
     const room = Math.max(60, Math.min(w, nearest * this.width - 6));
-    const pool = shadow(w / 2, LINE + 1, 62, 22, "50");
+    const pool = shadow(w / 2, LINE + 1, 58, 20, "1c");
     const label = div().absolute().left(0).top(H - 2 * LINE - 2).w(w).h(2 * LINE + 2).flex().flex_col().text_size(11)
       .children(pool)
       .child(line(name, a.focused ? t.accent : LABEL_COLOR))
@@ -322,8 +318,8 @@ export default class MatrixFalls extends View {
 
     // Two boxes moving as one: the figure, and above every figure the labels and the clicks.
     const box = (id) => div().id(`${id}-${key}`).absolute().left(x).top(0).w(w).h(H).transition("left", MOVE);
-    const fading = (id, how) => div().id(`${id}-${key}`).absolute().left(0).top(0).w(w).h(H).opacity(shown).transition("opacity", sinking ? { duration: id === "around" ? 1500 : 600, delay: id === "around" ? 700 : 0, easing: "ease-in-out" } : how);
-    const under = box("figure").child(fading("around", FADE).children(halo)).children(copies).child(body);
+    const fading = (id, how) => div().id(`${id}-${key}`).absolute().left(0).top(0).w(w).h(H).opacity(shown).transition("opacity", sinking ? { duration: 600, easing: "ease-in-out" } : how);
+    const under = box("figure").children(copies).child(body);
     const over = box("agent");
     if (!ghost) {
       over.cursor_pointer()
